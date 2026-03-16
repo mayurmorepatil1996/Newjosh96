@@ -1,0 +1,14 @@
+variable "project_name" { type = string }
+variable "environment" { type = string }
+variable "tier" { type = string }
+variable "vpc_id" { type = string }
+variable "subnet_ids" { type = list(string) }
+variable "ami_id" { type = string }
+variable "instance_type" { type = string }
+variable "key_name" { type = string }
+variable "min_size" { type = number }
+variable "max_size" { type = number }
+variable "desired_capacity" { type = number }
+variable "target_group_arns" { type = list(string) }
+variable "alb_sg_id" { type = string }
+variable "user_data" { type = string }

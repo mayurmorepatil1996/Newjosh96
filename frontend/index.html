@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Multi-Region App - Pilot Light DR</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <span class="logo">&#9729;</span>
+                <span class="brand-text">CloudApp DR</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#home" class="active">Home</a></li>
+                <li><a href="#products">Products</a></li>
+                <li><a href="#health">Health</a></li>
+                <li><a href="#about">About</a></li>
+            </ul>
+            <div class="nav-actions">
+                <button class="btn btn-outline" id="loginBtn">Login</button>
+                <button class="btn btn-primary" id="signupBtn">Sign Up</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Multi-Region <span class="highlight">Pilot Light</span> Architecture</h1>
+                <p class="hero-subtitle">
+                    A production-grade AWS deployment with automatic disaster recovery,
+                    Aurora Global Database, and cross-region failover.
+                </p>
+                <div class="hero-actions">
+                    <button class="btn btn-primary btn-lg" onclick="checkHealth()">Check System Health</button>
+                    <button class="btn btn-outline btn-lg" onclick="scrollTo('products')">View Products</button>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat">
+                        <span class="stat-value" id="regionDisplay">Loading...</span>
+                        <span class="stat-label">Current Region</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="azDisplay">Loading...</span>
+                        <span class="stat-label">Availability Zone</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="instanceDisplay">Loading...</span>
+                        <span class="stat-label">Instance ID</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="uptimeDisplay">Loading...</span>
+                        <span class="stat-label">Uptime</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- System Health Dashboard -->
+    <section id="health" class="health-section">
+        <div class="container">
+            <h2 class="section-title">System Health Dashboard</h2>
+            <p class="section-subtitle">Real-time monitoring of the multi-region infrastructure</p>
+
+            <div class="health-grid">
+                <!-- Primary Region Card -->
+                <div class="health-card" id="primaryCard">
+                    <div class="card-header">
+                        <h3>Primary Region (us-east-1)</h3>
+                        <span class="status-badge status-healthy" id="primaryStatus">Active</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="health-item">
+                            <span class="label">ALB</span>
+                            <span class="value healthy" id="primaryAlb">Healthy</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Frontend Servers</span>
+                            <span class="value" id="primaryFrontend">2/2 Running</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">App Servers</span>
+                            <span class="value" id="primaryApp">2/2 Running</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Aurora Primary</span>
+                            <span class="value healthy" id="primaryDb">Available</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Aurora Replica</span>
+                            <span class="value healthy" id="primaryReplica">Synced</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DR Region Card -->
+                <div class="health-card dr-card" id="drCard">
+                    <div class="card-header">
+                        <h3>DR Region (us-west-2)</h3>
+                        <span class="status-badge status-standby" id="drStatus">Standby</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="health-item">
+                            <span class="label">ALB</span>
+                            <span class="value standby" id="drAlb">Configured</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Frontend Servers</span>
+                            <span class="value standby" id="drFrontend">0/0 (Pilot Light)</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">App Servers</span>
+                            <span class="value standby" id="drApp">0/0 (Pilot Light)</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Aurora Replica</span>
+                            <span class="value healthy" id="drDb">Replicating</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Cross-Region Lag</span>
+                            <span class="value" id="drLag">< 1 second</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Route 53 Card -->
+                <div class="health-card route53-card">
+                    <div class="card-header">
+                        <h3>Route 53 DNS Failover</h3>
+                        <span class="status-badge status-healthy" id="r53Status">Active</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="health-item">
+                            <span class="label">Routing Policy</span>
+                            <span class="value">Failover</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Primary Health Check</span>
+                            <span class="value healthy" id="r53Primary">Passing</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Secondary Health Check</span>
+                            <span class="value standby" id="r53Secondary">Standby</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Active Endpoint</span>
+                            <span class="value" id="r53Active">us-east-1 ALB</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">TTL</span>
+                            <span class="value">60 seconds</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aurora Global DB Card -->
+                <div class="health-card aurora-card">
+                    <div class="card-header">
+                        <h3>Aurora Global Database</h3>
+                        <span class="status-badge status-healthy" id="auroraStatus">Healthy</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="health-item">
+                            <span class="label">Engine</span>
+                            <span class="value">Aurora MySQL 8.0</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Primary Cluster</span>
+                            <span class="value healthy">us-east-1 (Writer)</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Secondary Cluster</span>
+                            <span class="value healthy">us-west-2 (Reader)</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Replication</span>
+                            <span class="value">Async (< 1s lag)</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="label">Shared Storage</span>
+                            <span class="value">64 TB max, auto-scaling</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Products Section (Sample CRUD) -->
+    <section id="products" class="products-section">
+        <div class="container">
+            <h2 class="section-title">Product Catalog</h2>
+            <p class="section-subtitle">Sample CRUD operations hitting Aurora database through the App Server tier</p>
+
+            <!-- Add Product Form -->
+            <div class="add-product-form">
+                <h3>Add New Product</h3>
+                <form id="productForm" onsubmit="addProduct(event)">
+                    <div class="form-row">
+                        <input type="text" id="prodName" placeholder="Product Name" required>
+                        <input type="number" id="prodPrice" placeholder="Price ($)" step="0.01" required>
+                        <select id="prodCategory">
+                            <option value="electronics">Electronics</option>
+                            <option value="clothing">Clothing</option>
+                            <option value="books">Books</option>
+                            <option value="home">Home & Garden</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">Add Product</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Product List -->
+            <div class="product-grid" id="productGrid">
+                <!-- Products loaded dynamically -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Architecture Info Section -->
+    <section id="about" class="about-section">
+        <div class="container">
+            <h2 class="section-title">Architecture Details</h2>
+
+            <div class="arch-grid">
+                <div class="arch-card">
+                    <div class="arch-icon">&#128274;</div>
+                    <h3>Security</h3>
+                    <ul>
+                        <li>VPC with public/private subnets</li>
+                        <li>Security groups per tier</li>
+                        <li>NAT Gateway for outbound</li>
+                        <li>ALB in public, servers in private</li>
+                    </ul>
+                </div>
+                <div class="arch-card">
+                    <div class="arch-icon">&#9889;</div>
+                    <h3>High Availability</h3>
+                    <ul>
+                        <li>Multi-AZ deployment in each region</li>
+                        <li>Auto Scaling groups per tier</li>
+                        <li>ALB health checks</li>
+                        <li>Aurora Multi-AZ (shared storage)</li>
+                    </ul>
+                </div>
+                <div class="arch-card">
+                    <div class="arch-icon">&#128736;</div>
+                    <h3>Disaster Recovery</h3>
+                    <ul>
+                        <li>Pilot Light strategy (cost-effective)</li>
+                        <li>Route 53 failover routing</li>
+                        <li>Aurora Global Database replication</li>
+                        <li>ASG scales from 0 in DR region</li>
+                    </ul>
+                </div>
+                <div class="arch-card">
+                    <div class="arch-icon">&#128200;</div>
+                    <h3>Scalability</h3>
+                    <ul>
+                        <li>Frontend ASG: 2-4 instances</li>
+                        <li>App Server ASG: 2-4 instances</li>
+                        <li>Aurora read replicas auto-scale</li>
+                        <li>Aurora storage auto-scales to 64TB</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>AWS Pilot Light DR Demo | Built with Terraform | Region: <span id="footerRegion">detecting...</span></p>
+        </div>
+    </footer>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <span id="toastMessage"></span>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
