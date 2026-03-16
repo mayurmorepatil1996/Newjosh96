@@ -115,16 +115,3 @@ terraform apply
 - A registered domain in Route 53 (or use the ALB DNS directly)
 - Git
 
-## Estimated Costs
-
-| Resource | Monthly Cost (approx.) |
-|----------|----------------------|
-| 4x t3.micro EC2 (primary) | $30 |
-| 2x ALB | $36 |
-| Aurora MySQL (primary + replica) | $58 |
-| Aurora cross-region replica | $29 |
-| Route 53 health checks | $2 |
-| NAT Gateways | $65 |
-| **Total** | **~$220/month** |
-
-> **Tip**: Use t3.micro (free tier eligible) for practice. Tear down after learning!
